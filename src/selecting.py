@@ -10,9 +10,10 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
-from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
+from sklearn.linear_model import LinearRegression, LogisticRegression, Ridge
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 
 from src.helper import get_metrics, make_model, split_data
 
@@ -25,10 +26,10 @@ candidates = {
     "regression": {
         "linear_regression": LinearRegression(),
         "ridge": Ridge(alpha=1.0),
-        "lasso": Lasso(alpha=0.1, max_iter=5000),
         "decision_tree_no_limit": DecisionTreeRegressor(random_state=42),
         "decision_tree_depth_15": DecisionTreeRegressor(max_depth=15, min_samples_leaf=10,
                                                         random_state=42),
+        "random_forest": RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1),
     },
     "classification": {
         "logistic_regression": LogisticRegression(max_iter=1000, class_weight="balanced"),
@@ -39,12 +40,14 @@ candidates = {
                                                          random_state=42),
         "decision_tree_depth_15": DecisionTreeClassifier(max_depth=15, min_samples_leaf=10,
                                                          random_state=42),
+        "random_forest": RandomForestClassifier(n_estimators=100, random_state=42, class_weight="balanced", n_jobs=-1),
     },
     "timeseries": {
         "decision_tree_no_limit": DecisionTreeRegressor(random_state=42),
         "decision_tree_depth_5": DecisionTreeRegressor(max_depth=5, random_state=42),
         "decision_tree_depth_10": DecisionTreeRegressor(max_depth=10, min_samples_leaf=200,
                                                         random_state=42),
+        "random_forest": RandomForestRegressor( n_estimators=100, random_state=42, n_jobs=-1),
     },
 }
 

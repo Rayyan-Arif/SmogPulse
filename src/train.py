@@ -9,16 +9,17 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 from src.helper import get_metrics, make_model, split_data
 
 # Best models from reports/experiment_results.csv
 BEST_MODELS = {
-    # Decision Tree depth 15: test R2 0.936 (linear models: 0.918)
-    "regression": DecisionTreeRegressor(max_depth=15, min_samples_leaf=10, random_state=42),
-    # Decision Tree depth 15: test F1 0.55 (logistic regression 0.34, SVM 0.41)
-    "classification": DecisionTreeClassifier(max_depth=15, min_samples_leaf=10, random_state=42),
+    # Decision Tree depth 15: test R2 0.9667 (Decision Tree depth 15: 0.936, linear models: 0.918)
+    "random_forest": RandomForestRegressor(n_estimators=100,random_state=42,n_jobs=-1),
+    # Decision Tree depth 15: test F1 0.698 (Decision Tree depth 15: 0.55, logistic regression 0.34, SVM 0.41)
+    "random_forest": RandomForestClassifier(n_estimators=100,random_state=42,class_weight="balanced",n_jobs=-1),
     # Decision Tree depth 5: test R2 0.69 (baseline "same as now": 0.65)
     "timeseries": DecisionTreeRegressor(max_depth=5, random_state=42),
 }

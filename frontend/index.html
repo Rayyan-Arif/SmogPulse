@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pakistan Air Quality Predictor</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f3f6f5;
+      color: #1d2b2a;
+      max-width: 760px;
+      margin: 40px auto;
+      padding: 0 16px;
+    }
+    h2 { margin-bottom: 4px; }
+    .sub { color: #5d6d6b; margin-top: 0; }
+    .card {
+      background: #fff;
+      border: 1px solid #dfe6e4;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    label { display: block; font-size: 13px; color: #5d6d6b; margin-top: 10px; }
+    input, select, textarea, button {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 6px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #cfd8d6;
+      background: #fff;
+      color: #1d2b2a;
+      font-size: 14px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+    button {
+      background: #1f7a6d;
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+    button:hover { background: #155a50; }
+    .tabs { display: flex; gap: 8px; }
+    .tabs button { margin-top: 6px; background: #e4ebe9; color: #1d2b2a; }
+    .tabs button.active { background: #1f7a6d; color: #fff; }
+    .big { font-size: 28px; font-weight: 700; margin: 8px 0; }
+    pre {
+      background: #f6f8f7;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 13px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h2>Pakistan Air Quality Predictor</h2>
+  <p class="sub">Islamabad · Karachi · Lahore · Peshawar · Quetta</p>
+
+  <div class="card">
+    <label for="modelSelect">Select Prediction Model</label>
+    <select id="modelSelect" onchange="renderFields()">
+      <option value="timeseries">PM2.5 in the next 24 hours (Time Series)</option>
+      <option value="regression">Current PM2.5 level (Regression)</option>
+      <option value="classification">AQI category from weather (Classification)</option>
+    </select>
+
+    <label>Input Method</label>
+    <div class="tabs">
+      <button type="button" id="tab-form" class="active" onclick="setMode('form')">Form</button>
+      <button type="button" id="tab-json" onclick="setMode('json')">Raw JSON</button>
+      <button type="button" id="tab-file" onclick="setMode('file')">CSV / JSON File</button>
+    </div>
+
+    <div id="mode-form" class="grid"></div>
+
+    <div id="mode-json" class="hidden">
+      <label for="jsonInput">JSON Payload</label>
+      <textarea id="jsonInput" rows="10"></textarea>
+    </div>
+
+    <div id="mode-file" class="hidden">
+      <label for="fileInput">Upload .csv or .json File</label>
+      <input type="file" id="fileInput" accept=".csv,.json" />
+      <small id="fileHint" style="color:#5d6d6b; display:block; margin-top:6px;"></small>
+    </div>
+
+    <button type="button" onclick="runPrediction()">Run Prediction</button>
+  </div>
+
+  <div class="card">
+    <strong>Result</strong>
+    <div id="summary" class="big"></div>
+    <pre id="output">Waiting for input...</pre>
+  </div>
+
+  <script>
+    const WEATHER = {
+      temperature_2m: 12.5, relative_humidity_2m: 85, dew_point_2m: 10.1, precipitation: 0,
+      surface_pressure: 995, wind_speed_10m: 3.2, wind_direction_10m: 270, shortwave_radiation: 150
+    };
+
+    // example values for each model (a winter morning in Lahore)
+    const SCHEMAS = {
+      timeseries: {
+        city: "Lahore", hour: 9, month: 1, pm25_now: 180, pm25_lag_1h: 170, pm25_lag_24h: 210,
+        pm25_lag_168h: 150, pm25_avg_24h: 190, temperature_2m: 12.5, relative_humidity_2m: 85,
+        wind_speed_10m: 3.2, precipitation: 0
+      },
+      regression: {
+        city: "Lahore", hour: 9, day_of_week: 2, month: 1, ...WEATHER,
+        components_co: 2500, components_no: 40, components_no2: 70, components_o3: 20,
+        components_so2: 25, components_nh3: 30
+      },
+      classification: { city: "Lahore", hour: 9, day_of_week: 2, month: 1, ...WEATHER }
+    };
+    const CITIES = ["Islamabad", "Karachi", "Lahore", "Peshawar", "Quetta"];
+
+    let currentMode = "form";
+
+    function setMode(mode) {
+      currentMode = mode;
+      ["form", "json", "file"].forEach(m => {
+        document.getElementById(`mode-${m}`).classList.toggle("hidden", m !== mode);
+        document.getElementById(`tab-${m}`).classList.toggle("active", m === mode);
+      });
+    }
+
+    function renderFields() {
+      const model = document.getElementById("modelSelect").value;
+      const sample = SCHEMAS[model];
+      const container = document.getElementById("mode-form");
+      container.innerHTML = "";
+
+      Object.entries(sample).forEach(([key, val]) => {
+        if (key === "city") {
+          const options = CITIES.map(c => `<option ${c === val ? "selected" : ""}>${c}</option>`).join("");
+          container.innerHTML += `<div><label for="field-city">city</label><select id="field-city">${options}</select></div>`;
+        } else {
+          container.innerHTML += `<div><label for="field-${key}">${key}</label>
+            <input id="field-${key}" type="number" step="any" value="${val}" /></div>`;
+        }
+      });
+
+      document.getElementById("jsonInput").value = JSON.stringify(sample, null, 2);
+      document.getElementById("fileHint").textContent = "Required columns: " + Object.keys(sample).join(", ");
+    }
+
+    function showSummary(data) {
+      const value = data.predicted_pm2_5 ?? data.predicted_pm2_5_next_24h;
+      if (value !== undefined) return `${value} µg/m³ · ${data.category}`;
+      if (data.predicted_aqi !== undefined) return `AQI ${data.predicted_aqi} / 5 · ${data.category}`;
+      if (data.count !== undefined) return `${data.count} predictions`;
+      return "";
+    }
+
+    async function runPrediction() {
+      const model = document.getElementById("modelSelect").value;
+      const output = document.getElementById("output");
+      const summary = document.getElementById("summary");
+      output.textContent = "Running...";
+      summary.textContent = "";
+
+      try {
+        let res;
+        if (currentMode === "form") {
+          const payload = {};
+          Object.keys(SCHEMAS[model]).forEach(key => {
+            const value = document.getElementById(`field-${key}`).value;
+            payload[key] = key === "city" ? value : Number(value);
+          });
+          res = await fetch(`/predict/${model}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+        } else if (currentMode === "json") {
+          res = await fetch(`/predict/${model}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: document.getElementById("jsonInput").value
+          });
+        } else {
+          const fileInput = document.getElementById("fileInput");
+          if (!fileInput.files.length) {
+            output.textContent = "Please choose a .csv or .json file first.";
+            return;
+          }
+          const formData = new FormData();
+          formData.append("file", fileInput.files[0]);
+          res = await fetch(`/predict/upload/${model}`, { method: "POST", body: formData });
+        }
+
+        const data = await res.json();
+        summary.textContent = res.ok ? showSummary(data) : "Error";
+        output.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        output.textContent = "Error: " + err.message;
+      }
+    }
+
+    renderFields();
+  </script>
+</body>
+</html>

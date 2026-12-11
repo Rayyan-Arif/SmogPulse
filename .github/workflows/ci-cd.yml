@@ -1,0 +1,105 @@
+name: AQI CI/CD Pipeline
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: aqi-api
+  CONTAINER_NAME: aqi-test-container
+
+jobs:
+  checks-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt ruff
+
+      - name: Run code checks
+        run: |
+          python -m compileall -q src api flows tests
+          ruff check .
+
+      - name: Run Prefect pipeline (validation + training)
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          python -m flows.ml_pipeline
+
+      - name: Run pytest (DeepChecks + metrics + API)
+        run: |
+          python -m pytest -v
+
+      - name: Save trained models for the Docker job
+        uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: models/
+
+  docker-build-and-run:
+    needs: checks-and-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get the newly trained models
+        uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: models/
+
+      - name: Build Docker image
+        run: |
+          docker build -t ${{ env.IMAGE_NAME }}:latest .
+
+      - name: Run Docker container and test it
+        run: |
+          docker run -d --name ${{ env.CONTAINER_NAME }} -p 8000:8000 ${{ env.IMAGE_NAME }}:latest
+          sleep 10
+          docker ps -f "name=${{ env.CONTAINER_NAME }}"
+          curl -f http://localhost:8000/health
+
+      - name: Stop and clean up container
+        if: always()
+        run: |
+          docker rm -f ${{ env.CONTAINER_NAME }} || true
+
+  notify-discord:
+    needs: [checks-and-tests, docker-build-and-run]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      CHECKS_RESULT: ${{ needs.checks-and-tests.result }}
+      DOCKER_RESULT: ${{ needs.docker-build-and-run.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Send CI/CD result to Discord
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL not set; skipping notification."
+            exit 0
+          fi
+          if [ "$CHECKS_RESULT" = "success" ] && [ "$DOCKER_RESULT" = "success" ]; then
+            STATUS="SUCCESS"
+          else
+            STATUS="FAILED"
+          fi
+          MESSAGE="**AQI CI/CD - $STATUS**\nChecks, Prefect & Pytest: $CHECKS_RESULT\nDocker build & run: $DOCKER_RESULT\n$RUN_URL"
+          curl -s -H "Content-Type: application/json" -X POST \
+            -d "{\"content\": \"$MESSAGE\"}" "$DISCORD_WEBHOOK_URL"

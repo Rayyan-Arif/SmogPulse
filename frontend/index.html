@@ -3,125 +3,1278 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pakistan Air Quality Predictor</title>
+  <title>SmogPulse — Pakistan Air Quality Observatory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: system-ui, sans-serif;
-      background: #f3f6f5;
-      color: #1d2b2a;
-      max-width: 760px;
-      margin: 40px auto;
-      padding: 0 16px;
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: rgba(15, 118, 110, 0.08);
+      --good: #16a34a;
+      --fair: #65a30d;
+      --moderate: #d97706;
+      --poor: #ea580c;
+      --verypoor: #dc2626;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
     }
-    h2 { margin-bottom: 4px; }
-    .sub { color: #5d6d6b; margin-top: 0; }
-    .card {
-      background: #fff;
-      border: 1px solid #dfe6e4;
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
+
+    [data-theme="dark"] {
+      --bg: #070b12;
+      --surface: #0f172a;
+      --surface-alt: #162033;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --accent-soft: rgba(20, 184, 166, 0.12);
+      --good: #22c55e;
+      --fair: #84cc16;
+      --moderate: #f59e0b;
+      --poor: #f97316;
+      --verypoor: #ef4444;
     }
-    label { display: block; font-size: 13px; color: #5d6d6b; margin-top: 10px; }
-    input, select, textarea, button {
-      width: 100%;
+
+    * {
       box-sizing: border-box;
-      margin-top: 6px;
-      padding: 10px;
-      border-radius: 8px;
-      border: 1px solid #cfd8d6;
-      background: #fff;
-      color: #1d2b2a;
-      font-size: 14px;
     }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
-    button {
-      background: #1f7a6d;
-      color: #fff;
-      border: none;
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Bar Contract: 3 zones, single row */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 0;
+      border-bottom: 1px solid transparent;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      border-bottom-color: var(--border-strong);
+    }
+
+    .topbar-action {
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .topbar-action:hover {
+      background: var(--surface-alt);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 24px 56px;
+    }
+
+    /* Page Intro Header */
+    .intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 32px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .intro h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.5rem, 2.4vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+
+    .api-status {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .api-status.ok { color: var(--good); }
+    .api-status.err { color: var(--verypoor); }
+
+    /* Workspace Toolbar (Model Selector + Presets) */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .segmented button:hover {
+      color: var(--text);
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .presets-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-subtle);
+      margin-right: 4px;
+    }
+
+    .preset-btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Two-Column Split Console */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-desc {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+
+    /* Form Sections */
+    .field-section {
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .field-section:last-of-type {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .section-heading {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    select {
+      font-family: var(--font-sans);
+      font-weight: 500;
+    }
+
+    .has-unit input {
+      padding-right: 52px;
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-subtle);
+      pointer-events: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    textarea {
+      min-height: 290px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+
+    .dropzone-sub {
+      font-size: 13px;
+      color: var(--text-subtle);
+      margin: 0;
+    }
+
+    .file-selected {
+      margin-top: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    .schema-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .schema-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .schema-cols {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    /* Action Bar */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      padding: 10px 20px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms ease, transform 100ms ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .btn-secondary {
+      padding: 8px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    /* Telemetry Result Stage */
+    .sticky-stage {
+      position: sticky;
+      top: 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .readout-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .readout-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-subtle);
+    }
+
+    .readout-category {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .readout-value {
+      margin: 10px 0 4px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .readout-number {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(2rem, 3.2vw, 2.75rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+
+    .readout-unit {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+
+    .readout-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 18px;
+    }
+
+    /* Calibrated AQI Gauge */
+    .gauge-wrap {
+      margin: 16px 0 20px;
+    }
+
+    .gauge-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: 10fr 15fr 25fr 25fr 45fr;
+      height: 10px;
+      border-radius: 5px;
+      overflow: hidden;
+      gap: 2px;
+    }
+
+    .gauge-seg-1 { background: var(--good); }
+    .gauge-seg-2 { background: var(--fair); }
+    .gauge-seg-3 { background: var(--moderate); }
+    .gauge-seg-4 { background: var(--poor); }
+    .gauge-seg-5 { background: var(--verypoor); }
+
+    .gauge-marker {
+      position: relative;
+      height: 14px;
+      margin-top: -12px;
+      pointer-events: none;
+    }
+
+    .gauge-pin {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--text);
+      outline: 2px solid var(--surface);
+      transition: left 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .gauge-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    /* Trajectory Sparkline */
+    .sparkline-box {
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
       margin-top: 16px;
     }
-    button:hover { background: #155a50; }
-    .tabs { display: flex; gap: 8px; }
-    .tabs button { margin-top: 6px; background: #e4ebe9; color: #1d2b2a; }
-    .tabs button.active { background: #1f7a6d; color: #fff; }
-    .big { font-size: 28px; font-weight: 700; margin: 8px 0; }
-    pre {
-      background: #f6f8f7;
-      padding: 12px;
-      border-radius: 8px;
+
+    .sparkline-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .sparkline-svg {
+      width: 100%;
+      height: 92px;
+      display: block;
+    }
+
+    .advisory {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .advisory strong {
+      color: var(--text);
+    }
+
+    /* Error Box */
+    .error-banner {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--verypoor);
+      background: rgba(220, 38, 38, 0.08);
+      color: var(--verypoor);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    /* Batch Results Table */
+    .table-wrap {
       overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-top: 12px;
+      max-height: 280px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
       font-size: 13px;
     }
-    .hidden { display: none; }
+
+    th, td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Raw JSON & History */
+    details {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 16px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    pre {
+      margin: 10px 0 0;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      max-height: 240px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .history-meta {
+      color: var(--text-subtle);
+      font-size: 12px;
+    }
+
+    /* Reference AQI Bands Section */
+    .bands-section {
+      margin-top: 32px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bands-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .band-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+
+    .band-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .band-range {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-subtle);
+      margin-bottom: 6px;
+    }
+
+    .band-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .sticky-stage {
+        position: static;
+      }
+      .bands-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner {
+        padding: 0 16px;
+        gap: 16px;
+      }
+      .nav-links {
+        display: none;
+      }
+      .container {
+        padding: 20px 16px 40px;
+      }
+      .fields-grid,
+      .bands-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
-  <h2>Pakistan Air Quality Predictor</h2>
-  <p class="sub">Islamabad · Karachi · Lahore · Peshawar · Quetta</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#predictor" class="brand">SmogPulse</a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#predictor">Predictor</a>
+        <a href="#aqi-bands">AQI Bands</a>
+        <a href="/docs" target="_blank" rel="noopener noreferrer">API Docs</a>
+      </nav>
+      <button type="button" id="themeToggle" class="topbar-action" onclick="toggleTheme()">Dark Mode</button>
+    </div>
+  </header>
 
-  <div class="card">
-    <label for="modelSelect">Select Prediction Model</label>
-    <select id="modelSelect" onchange="renderFields()">
-      <option value="timeseries">PM2.5 in the next 24 hours (Time Series)</option>
-      <option value="regression">Current PM2.5 level (Regression)</option>
-      <option value="classification">AQI category from weather (Classification)</option>
-    </select>
+  <main class="container" id="predictor">
+    <section class="intro">
+      <div>
+        <h1>Pakistan Air Quality Observatory</h1>
+        <div class="meta-line">
+          <span>Islamabad</span>
+          <span aria-hidden="true">·</span>
+          <span>Karachi</span>
+          <span aria-hidden="true">·</span>
+          <span>Lahore</span>
+          <span aria-hidden="true">·</span>
+          <span>Peshawar</span>
+          <span aria-hidden="true">·</span>
+          <span>Quetta</span>
+          <span aria-hidden="true">·</span>
+          <span>Decision Tree Inference Engine</span>
+        </div>
+      </div>
+      <div id="apiStatus" class="api-status">Checking /health...</div>
+    </section>
 
-    <label>Input Method</label>
-    <div class="tabs">
-      <button type="button" id="tab-form" class="active" onclick="setMode('form')">Form</button>
-      <button type="button" id="tab-json" onclick="setMode('json')">Raw JSON</button>
-      <button type="button" id="tab-file" onclick="setMode('file')">CSV / JSON File</button>
+    <div class="toolbar">
+      <div class="segmented" role="tablist" aria-label="Prediction Model">
+        <button type="button" role="tab" id="model-tab-timeseries" class="active" onclick="selectModel('timeseries')">24h PM2.5 Forecast</button>
+        <button type="button" role="tab" id="model-tab-regression" onclick="selectModel('regression')">Current PM2.5</button>
+        <button type="button" role="tab" id="model-tab-classification" onclick="selectModel('classification')">Weather AQI Class</button>
+      </div>
+
+      <div class="presets">
+        <span class="presets-label">City Presets:</span>
+        <button type="button" class="preset-btn active" data-preset="lahore_winter" onclick="applyPreset('lahore_winter')">Lahore Winter</button>
+        <button type="button" class="preset-btn" data-preset="karachi_coastal" onclick="applyPreset('karachi_coastal')">Karachi Breeze</button>
+        <button type="button" class="preset-btn" data-preset="islamabad_clear" onclick="applyPreset('islamabad_clear')">Islamabad Clear</button>
+        <button type="button" class="preset-btn" data-preset="peshawar_haze" onclick="applyPreset('peshawar_haze')">Peshawar Haze</button>
+        <button type="button" class="preset-btn" data-preset="quetta_dry" onclick="applyPreset('quetta_dry')">Quetta High Altitude</button>
+      </div>
     </div>
 
-    <div id="mode-form" class="grid"></div>
+    <div class="workspace">
+      <!-- Left Input Console -->
+      <section class="panel" aria-label="Model Parameters">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="modelHeading">PM2.5 in the Next 24 Hours (Time Series)</h2>
+            <p class="panel-desc" id="modelDesc">Predicts tomorrow's PM2.5 concentration using lag history and meteorological features.</p>
+          </div>
 
-    <div id="mode-json" class="hidden">
-      <label for="jsonInput">JSON Payload</label>
-      <textarea id="jsonInput" rows="10"></textarea>
+          <div class="segmented" role="tablist" aria-label="Input Method">
+            <button type="button" id="tab-form" class="active" onclick="setMode('form')">Form</button>
+            <button type="button" id="tab-json" onclick="setMode('json')">Raw JSON</button>
+            <button type="button" id="tab-file" onclick="setMode('file')">CSV / JSON</button>
+          </div>
+        </div>
+
+        <div id="mode-form"></div>
+
+        <div id="mode-json" class="hidden">
+          <div class="field-label">
+            <span>JSON Request Payload</span>
+            <button type="button" class="btn-secondary" onclick="formatJson()">Format JSON</button>
+          </div>
+          <textarea id="jsonInput" spellcheck="false"></textarea>
+        </div>
+
+        <div id="mode-file" class="hidden">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload CSV or JSON file">
+            <p class="dropzone-title">Drop a .csv or .json file here, or click to browse</p>
+            <p class="dropzone-sub">Batch predictions return one AQI or PM2.5 estimate per row.</p>
+            <div id="fileNameDisplay" class="file-selected hidden"></div>
+            <input type="file" id="fileInput" accept=".csv,.json" class="hidden" />
+          </div>
+
+          <div class="schema-box">
+            <div class="schema-header">
+              <span>Required Columns for <span id="schemaModelName">timeseries</span></span>
+              <button type="button" class="btn-secondary" onclick="downloadSampleCsv()">Download Sample CSV</button>
+            </div>
+            <div id="fileHint" class="schema-cols"></div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" class="btn-secondary" onclick="resetCurrentPreset()">Reset Preset</button>
+          <button type="button" id="runBtn" class="btn-primary" onclick="runPrediction()">Run Prediction</button>
+        </div>
+      </section>
+
+      <!-- Right Telemetry & Output Stage -->
+      <aside class="sticky-stage" aria-label="Prediction Telemetry">
+        <section class="panel">
+          <div id="errorBanner" class="error-banner hidden"></div>
+
+          <div class="readout-top">
+            <span class="readout-label" id="resultContext">Awaiting inference</span>
+            <span class="readout-category" id="resultCategory">Ready</span>
+          </div>
+
+          <div class="readout-value">
+            <span class="readout-number" id="resultNumber">--</span>
+            <span class="readout-unit" id="resultUnit">µg/m³</span>
+          </div>
+          <p class="readout-sub" id="resultSub">Adjust parameters or choose a city preset, then run prediction.</p>
+
+          <!-- Calibrated PM2.5 / AQI Band Gauge -->
+          <div class="gauge-wrap">
+            <div class="gauge-track" aria-hidden="true">
+              <div class="gauge-seg-1"></div>
+              <div class="gauge-seg-2"></div>
+              <div class="gauge-seg-3"></div>
+              <div class="gauge-seg-4"></div>
+              <div class="gauge-seg-5"></div>
+            </div>
+            <div class="gauge-marker">
+              <div id="gaugePin" class="gauge-pin" style="left: 0%; opacity: 0;"></div>
+            </div>
+            <div class="gauge-ticks">
+              <span>0</span>
+              <span>10</span>
+              <span>25</span>
+              <span>50</span>
+              <span>75</span>
+              <span>120+ µg/m³</span>
+            </div>
+          </div>
+
+          <!-- 24h Trajectory Sparkline (Time Series) -->
+          <div id="sparklineContainer" class="sparkline-box hidden">
+            <div class="sparkline-header">
+              <span>PM2.5 Trajectory (7d Lag → +24h Forecast)</span>
+              <span id="deltaLabel" class="mono"></span>
+            </div>
+            <svg id="sparklineSvg" class="sparkline-svg" viewBox="0 0 420 92" preserveAspectRatio="none"></svg>
+          </div>
+
+          <!-- Batch Results Table -->
+          <div id="batchContainer" class="hidden">
+            <div class="sparkline-header" style="margin-top: 12px;">
+              <span id="batchCountLabel">Batch Predictions</span>
+              <button type="button" class="btn-secondary" onclick="downloadResultsCsv()">Export CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead id="batchThead"></thead>
+                <tbody id="batchTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="advisoryBox" class="advisory">
+            <strong>Health Guidance:</strong> Run a model prediction to view exposure guidance calibrated to Pakistan AQI bands.
+          </div>
+
+          <details>
+            <summary>Raw JSON Response</summary>
+            <pre id="output">Waiting for input...</pre>
+          </details>
+        </section>
+
+        <section class="panel" id="historyPanel">
+          <div class="panel-header" style="padding-bottom: 12px; margin-bottom: 8px;">
+            <h3 class="panel-title" style="font-size: 14px;">Recent Session Runs</h3>
+            <button type="button" class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="clearHistory()">Clear</button>
+          </div>
+          <div id="historyList" class="history-list">
+            <div class="history-meta">No predictions recorded in this session yet.</div>
+          </div>
+        </section>
+      </aside>
     </div>
 
-    <div id="mode-file" class="hidden">
-      <label for="fileInput">Upload .csv or .json File</label>
-      <input type="file" id="fileInput" accept=".csv,.json" />
-      <small id="fileHint" style="color:#5d6d6b; display:block; margin-top:6px;"></small>
-    </div>
-
-    <button type="button" onclick="runPrediction()">Run Prediction</button>
-  </div>
-
-  <div class="card">
-    <strong>Result</strong>
-    <div id="summary" class="big"></div>
-    <pre id="output">Waiting for input...</pre>
-  </div>
+    <!-- AQI Band Reference -->
+    <section class="bands-section" id="aqi-bands">
+      <h2 class="panel-title">Calibrated PM2.5 &amp; AQI Classification Bands</h2>
+      <p class="panel-desc">Thresholds used across SmogPulse regression, classification, and 24-hour forecasting endpoints.</p>
+      <div class="bands-grid">
+        <div class="band-card">
+          <div class="band-title" style="color: var(--good);">1 · Good</div>
+          <div class="band-range">&lt; 10 µg/m³</div>
+          <div class="band-note">Clean air quality with minimal particulate exposure risk.</div>
+        </div>
+        <div class="band-card">
+          <div class="band-title" style="color: var(--fair);">2 · Fair</div>
+          <div class="band-range">10 – 25 µg/m³</div>
+          <div class="band-note">Acceptable ambient air; unusually sensitive individuals should monitor symptoms.</div>
+        </div>
+        <div class="band-card">
+          <div class="band-title" style="color: var(--moderate);">3 · Moderate</div>
+          <div class="band-range">25 – 50 µg/m³</div>
+          <div class="band-note">Noticeable haze; reduce prolonged outdoor exertion for sensitive groups.</div>
+        </div>
+        <div class="band-card">
+          <div class="band-title" style="color: var(--poor);">4 · Poor</div>
+          <div class="band-range">50 – 75 µg/m³</div>
+          <div class="band-note">Unhealthy particulate load; consider N95 filtration and indoor air purification.</div>
+        </div>
+        <div class="band-card">
+          <div class="band-title" style="color: var(--verypoor);">5 · Very Poor</div>
+          <div class="band-range">&ge; 75 µg/m³</div>
+          <div class="band-note">Severe smog episode; avoid outdoor physical activity and keep windows sealed.</div>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script>
-    const WEATHER = {
-      temperature_2m: 12.5, relative_humidity_2m: 85, dew_point_2m: 10.1, precipitation: 0,
-      surface_pressure: 995, wind_speed_10m: 3.2, wind_direction_10m: 270, shortwave_radiation: 150
-    };
+    const CITIES = ["Islamabad", "Karachi", "Lahore", "Peshawar", "Quetta"];
 
-    // example values for each model (a winter morning in Lahore)
-    const SCHEMAS = {
+    const MODEL_META = {
       timeseries: {
-        city: "Lahore", hour: 9, month: 1, pm25_now: 180, pm25_lag_1h: 170, pm25_lag_24h: 210,
-        pm25_lag_168h: 150, pm25_avg_24h: 190, temperature_2m: 12.5, relative_humidity_2m: 85,
-        wind_speed_10m: 3.2, precipitation: 0
+        title: "PM2.5 in the Next 24 Hours (Time Series)",
+        desc: "Forecasts PM2.5 24 hours ahead using lag concentrations and local weather."
       },
       regression: {
-        city: "Lahore", hour: 9, day_of_week: 2, month: 1, ...WEATHER,
+        title: "Current PM2.5 Concentration (Regression)",
+        desc: "Estimates instantaneous PM2.5 from weather conditions and co-emitted trace gases."
+      },
+      classification: {
+        title: "AQI Category from Weather (Classification)",
+        desc: "Classifies air quality (1–5) from meteorological dynamics without pollutant inputs."
+      }
+    };
+
+    const PRESETS = {
+      lahore_winter: {
+        city: "Lahore", hour: 9, day_of_week: 2, month: 1,
+        pm25_now: 180, pm25_lag_1h: 170, pm25_lag_24h: 210, pm25_lag_168h: 150, pm25_avg_24h: 190,
+        temperature_2m: 12.5, relative_humidity_2m: 85, dew_point_2m: 10.1, precipitation: 0,
+        surface_pressure: 995, wind_speed_10m: 3.2, wind_direction_10m: 270, shortwave_radiation: 150,
         components_co: 2500, components_no: 40, components_no2: 70, components_o3: 20,
         components_so2: 25, components_nh3: 30
       },
-      classification: { city: "Lahore", hour: 9, day_of_week: 2, month: 1, ...WEATHER }
+      karachi_coastal: {
+        city: "Karachi", hour: 15, day_of_week: 4, month: 6,
+        pm25_now: 28, pm25_lag_1h: 30, pm25_lag_24h: 32, pm25_lag_168h: 26, pm25_avg_24h: 29,
+        temperature_2m: 31.8, relative_humidity_2m: 68, dew_point_2m: 25.0, precipitation: 0,
+        surface_pressure: 1004, wind_speed_10m: 21.5, wind_direction_10m: 245, shortwave_radiation: 680,
+        components_co: 520, components_no: 8, components_no2: 24, components_o3: 55,
+        components_so2: 11, components_nh3: 9
+      },
+      islamabad_clear: {
+        city: "Islamabad", hour: 11, day_of_week: 6, month: 8,
+        pm25_now: 14, pm25_lag_1h: 16, pm25_lag_24h: 19, pm25_lag_168h: 22, pm25_avg_24h: 17,
+        temperature_2m: 27.4, relative_humidity_2m: 72, dew_point_2m: 21.9, precipitation: 2.4,
+        surface_pressure: 952, wind_speed_10m: 9.8, wind_direction_10m: 135, shortwave_radiation: 420,
+        components_co: 380, components_no: 5, components_no2: 15, components_o3: 48,
+        components_so2: 6, components_nh3: 7
+      },
+      peshawar_haze: {
+        city: "Peshawar", hour: 20, day_of_week: 1, month: 11,
+        pm25_now: 92, pm25_lag_1h: 84, pm25_lag_24h: 78, pm25_lag_168h: 65, pm25_avg_24h: 81,
+        temperature_2m: 16.2, relative_humidity_2m: 64, dew_point_2m: 9.4, precipitation: 0,
+        surface_pressure: 976, wind_speed_10m: 4.1, wind_direction_10m: 310, shortwave_radiation: 0,
+        components_co: 1650, components_no: 28, components_no2: 52, components_o3: 18,
+        components_so2: 18, components_nh3: 22
+      },
+      quetta_dry: {
+        city: "Quetta", hour: 14, day_of_week: 3, month: 4,
+        pm25_now: 34, pm25_lag_1h: 32, pm25_lag_24h: 38, pm25_lag_168h: 30, pm25_avg_24h: 35,
+        temperature_2m: 22.0, relative_humidity_2m: 28, dew_point_2m: 2.8, precipitation: 0,
+        surface_pressure: 835, wind_speed_10m: 14.0, wind_direction_10m: 290, shortwave_radiation: 760,
+        components_co: 610, components_no: 11, components_no2: 26, components_o3: 64,
+        components_so2: 9, components_nh3: 10
+      }
     };
-    const CITIES = ["Islamabad", "Karachi", "Lahore", "Peshawar", "Quetta"];
 
+    const MODEL_FIELDS = {
+      timeseries: [
+        {
+          section: "Location & Time",
+          items: [
+            { key: "city", label: "City", type: "city" },
+            { key: "hour", label: "Hour of Day", min: 0, max: 23, step: 1, unit: "0–23" },
+            { key: "month", label: "Month", min: 1, max: 12, step: 1, unit: "1–12" }
+          ]
+        },
+        {
+          section: "PM2.5 History & Lags",
+          items: [
+            { key: "pm25_now", label: "Current PM2.5", min: 0, step: "any", unit: "µg/m³" },
+            { key: "pm25_lag_1h", label: "1h Lag PM2.5", min: 0, step: "any", unit: "µg/m³" },
+            { key: "pm25_lag_24h", label: "24h Lag PM2.5", min: 0, step: "any", unit: "µg/m³" },
+            { key: "pm25_lag_168h", label: "7-Day Lag PM2.5", min: 0, step: "any", unit: "µg/m³" },
+            { key: "pm25_avg_24h", label: "24h Rolling Mean", min: 0, step: "any", unit: "µg/m³" }
+          ]
+        },
+        {
+          section: "Meteorological Conditions",
+          items: [
+            { key: "temperature_2m", label: "Temperature (2m)", step: "any", unit: "°C" },
+            { key: "relative_humidity_2m", label: "Relative Humidity", min: 0, max: 100, step: "any", unit: "%" },
+            { key: "wind_speed_10m", label: "Wind Speed (10m)", min: 0, step: "any", unit: "m/s" },
+            { key: "precipitation", label: "Precipitation", min: 0, step: "any", unit: "mm" }
+          ]
+        }
+      ],
+      regression: [
+        {
+          section: "Location & Time",
+          items: [
+            { key: "city", label: "City", type: "city" },
+            { key: "hour", label: "Hour of Day", min: 0, max: 23, step: 1, unit: "0–23" },
+            { key: "day_of_week", label: "Day of Week", min: 0, max: 6, step: 1, unit: "0=Mon" },
+            { key: "month", label: "Month", min: 1, max: 12, step: 1, unit: "1–12" }
+          ]
+        },
+        {
+          section: "Meteorological Conditions",
+          items: [
+            { key: "temperature_2m", label: "Temperature (2m)", step: "any", unit: "°C" },
+            { key: "relative_humidity_2m", label: "Relative Humidity", min: 0, max: 100, step: "any", unit: "%" },
+            { key: "dew_point_2m", label: "Dew Point (2m)", step: "any", unit: "°C" },
+            { key: "precipitation", label: "Precipitation", min: 0, step: "any", unit: "mm" },
+            { key: "surface_pressure", label: "Surface Pressure", step: "any", unit: "hPa" },
+            { key: "wind_speed_10m", label: "Wind Speed (10m)", min: 0, step: "any", unit: "m/s" },
+            { key: "wind_direction_10m", label: "Wind Direction", min: 0, max: 360, step: "any", unit: "deg" },
+            { key: "shortwave_radiation", label: "Solar Radiation", min: 0, step: "any", unit: "W/m²" }
+          ]
+        },
+        {
+          section: "Atmospheric Trace Gases",
+          items: [
+            { key: "components_co", label: "Carbon Monoxide (CO)", min: 0, step: "any", unit: "µg/m³" },
+            { key: "components_no", label: "Nitric Oxide (NO)", min: 0, step: "any", unit: "µg/m³" },
+            { key: "components_no2", label: "Nitrogen Dioxide (NO₂)", min: 0, step: "any", unit: "µg/m³" },
+            { key: "components_o3", label: "Ozone (O₃)", min: 0, step: "any", unit: "µg/m³" },
+            { key: "components_so2", label: "Sulfur Dioxide (SO₂)", min: 0, step: "any", unit: "µg/m³" },
+            { key: "components_nh3", label: "Ammonia (NH₃)", min: 0, step: "any", unit: "µg/m³" }
+          ]
+        }
+      ],
+      classification: [
+        {
+          section: "Location & Time",
+          items: [
+            { key: "city", label: "City", type: "city" },
+            { key: "hour", label: "Hour of Day", min: 0, max: 23, step: 1, unit: "0–23" },
+            { key: "day_of_week", label: "Day of Week", min: 0, max: 6, step: 1, unit: "0=Mon" },
+            { key: "month", label: "Month", min: 1, max: 12, step: 1, unit: "1–12" }
+          ]
+        },
+        {
+          section: "Meteorological Conditions",
+          items: [
+            { key: "temperature_2m", label: "Temperature (2m)", step: "any", unit: "°C" },
+            { key: "relative_humidity_2m", label: "Relative Humidity", min: 0, max: 100, step: "any", unit: "%" },
+            { key: "dew_point_2m", label: "Dew Point (2m)", step: "any", unit: "°C" },
+            { key: "precipitation", label: "Precipitation", min: 0, step: "any", unit: "mm" },
+            { key: "surface_pressure", label: "Surface Pressure", step: "any", unit: "hPa" },
+            { key: "wind_speed_10m", label: "Wind Speed (10m)", min: 0, step: "any", unit: "m/s" },
+            { key: "wind_direction_10m", label: "Wind Direction", min: 0, max: 360, step: "any", unit: "deg" },
+            { key: "shortwave_radiation", label: "Solar Radiation", min: 0, step: "any", unit: "W/m²" }
+          ]
+        }
+      ]
+    };
+
+    const CATEGORY_STYLES = {
+      "Good": { color: "var(--good)", symbol: "●", aqi: 1, advice: "Air quality is clean across standard particulate thresholds. Normal outdoor activities are safe." },
+      "Fair": { color: "var(--fair)", symbol: "●", aqi: 2, advice: "Air quality is acceptable. People with respiratory sensitivity should keep rescue medication nearby during prolonged exertion." },
+      "Moderate": { color: "var(--moderate)", symbol: "▲", aqi: 3, advice: "Moderate particulate buildup. Limit heavy outdoor exercise during morning inversion or evening traffic peaks." },
+      "Poor": { color: "var(--poor)", symbol: "▲", aqi: 4, advice: "Unhealthy particulate levels. Wear an N95/KN95 respirator outdoors and run indoor HEPA filtration if available." },
+      "Very Poor": { color: "var(--verypoor)", symbol: "✖", aqi: 5, advice: "Severe smog hazard. Avoid outdoor exertion, seal windows during low-wind hours, and protect children and elderly residents." }
+    };
+
+    let currentModel = "timeseries";
     let currentMode = "form";
+    let activePreset = "lahore_winter";
+    let lastBatchResult = null;
+    let sessionHistory = [];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function pm25ToCategory(pm25) {
+      if (pm25 < 10) return "Good";
+      if (pm25 < 25) return "Fair";
+      if (pm25 < 50) return "Moderate";
+      if (pm25 < 75) return "Poor";
+      return "Very Poor";
+    }
+
+    function getRequiredKeys(model) {
+      return MODEL_FIELDS[model].flatMap(s => s.items.map(i => i.key));
+    }
+
+    function buildPayloadFromPreset(model, presetKey) {
+      const preset = PRESETS[presetKey];
+      const payload = {};
+      getRequiredKeys(model).forEach(k => {
+        payload[k] = preset[k];
+      });
+      return payload;
+    }
+
+    function selectModel(model) {
+      currentModel = model;
+      ["timeseries", "regression", "classification"].forEach(m => {
+        document.getElementById(`model-tab-${m}`).classList.toggle("active", m === model);
+      });
+      document.getElementById("modelHeading").textContent = MODEL_META[model].title;
+      document.getElementById("modelDesc").textContent = MODEL_META[model].desc;
+      document.getElementById("schemaModelName").textContent = model;
+      renderFields();
+    }
 
     function setMode(mode) {
       currentMode = mode;
@@ -129,82 +1282,498 @@
         document.getElementById(`mode-${m}`).classList.toggle("hidden", m !== mode);
         document.getElementById(`tab-${m}`).classList.toggle("active", m === mode);
       });
+      if (mode === "json") {
+        syncFormToJson();
+      }
+    }
+
+    function applyPreset(presetKey) {
+      activePreset = presetKey;
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.preset === presetKey);
+      });
+      renderFields();
+    }
+
+    function resetCurrentPreset() {
+      renderFields();
+      clearError();
     }
 
     function renderFields() {
-      const model = document.getElementById("modelSelect").value;
-      const sample = SCHEMAS[model];
       const container = document.getElementById("mode-form");
-      container.innerHTML = "";
+      const values = buildPayloadFromPreset(currentModel, activePreset);
+      const sections = MODEL_FIELDS[currentModel];
 
-      Object.entries(sample).forEach(([key, val]) => {
-        if (key === "city") {
-          const options = CITIES.map(c => `<option ${c === val ? "selected" : ""}>${c}</option>`).join("");
-          container.innerHTML += `<div><label for="field-city">city</label><select id="field-city">${options}</select></div>`;
-        } else {
-          container.innerHTML += `<div><label for="field-${key}">${key}</label>
-            <input id="field-${key}" type="number" step="any" value="${val}" /></div>`;
-        }
-      });
+      container.innerHTML = sections.map(sec => {
+        const fieldsHtml = sec.items.map(item => {
+          const val = values[item.key];
+          if (item.type === "city") {
+            const opts = CITIES.map(c =>
+              `<option value="${escapeHtml(c)}" ${c === val ? "selected" : ""}>${escapeHtml(c)}</option>`
+            ).join("");
+            return `
+              <div>
+                <label class="field-label" for="field-city">
+                  <span>${escapeHtml(item.label)}</span>
+                  <span class="field-code">city</span>
+                </label>
+                <select id="field-city" onchange="syncFormToJson()">${opts}</select>
+              </div>
+            `;
+          }
+          const minAttr = item.min !== undefined ? `min="${item.min}"` : "";
+          const maxAttr = item.max !== undefined ? `max="${item.max}"` : "";
+          const stepAttr = item.step !== undefined ? `step="${item.step}"` : `step="any"`;
+          return `
+            <div>
+              <label class="field-label" for="field-${item.key}">
+                <span>${escapeHtml(item.label)}</span>
+                <span class="field-code">${escapeHtml(item.key)}</span>
+              </label>
+              <div class="input-wrap has-unit">
+                <input id="field-${item.key}" type="number" ${minAttr} ${maxAttr} ${stepAttr} value="${val}" oninput="syncFormToJson()" />
+                <span class="input-unit">${escapeHtml(item.unit || "")}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
 
-      document.getElementById("jsonInput").value = JSON.stringify(sample, null, 2);
-      document.getElementById("fileHint").textContent = "Required columns: " + Object.keys(sample).join(", ");
+        return `
+          <div class="field-section">
+            <h3 class="section-heading">${escapeHtml(sec.section)}</h3>
+            <div class="fields-grid">${fieldsHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("jsonInput").value = JSON.stringify(values, null, 2);
+      document.getElementById("fileHint").textContent = getRequiredKeys(currentModel).join(", ");
     }
 
-    function showSummary(data) {
-      const value = data.predicted_pm2_5 ?? data.predicted_pm2_5_next_24h;
-      if (value !== undefined) return `${value} µg/m³ · ${data.category}`;
-      if (data.predicted_aqi !== undefined) return `AQI ${data.predicted_aqi} / 5 · ${data.category}`;
-      if (data.count !== undefined) return `${data.count} predictions`;
-      return "";
+    function readFormPayload() {
+      const payload = {};
+      getRequiredKeys(currentModel).forEach(key => {
+        const el = document.getElementById(`field-${key}`);
+        if (!el) return;
+        payload[key] = key === "city" ? el.value : Number(el.value);
+      });
+      return payload;
+    }
+
+    function syncFormToJson() {
+      const payload = readFormPayload();
+      document.getElementById("jsonInput").value = JSON.stringify(payload, null, 2);
+    }
+
+    function formatJson() {
+      try {
+        const parsed = JSON.parse(document.getElementById("jsonInput").value);
+        document.getElementById("jsonInput").value = JSON.stringify(parsed, null, 2);
+        clearError();
+      } catch (err) {
+        showError("Invalid JSON syntax: " + err.message);
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function clearError() {
+      const el = document.getElementById("errorBanner");
+      el.textContent = "";
+      el.classList.add("hidden");
+    }
+
+    function formatApiError(data, status) {
+      if (!data) return `Request failed (HTTP ${status})`;
+      if (typeof data.detail === "string") return data.detail;
+      if (Array.isArray(data.detail)) {
+        return data.detail.map(d => {
+          const loc = Array.isArray(d.loc) ? d.loc.slice(1).join(".") : "field";
+          return `${loc}: ${d.msg}`;
+        }).join(" · ");
+      }
+      return `Request failed (HTTP ${status})`;
+    }
+
+    function updateGauge(pm25OrAqi, isAqiClass) {
+      const pin = document.getElementById("gaugePin");
+      let pct = 0;
+      if (isAqiClass) {
+        const centers = { 1: 4, 2: 14, 3: 31, 4: 52, 5: 82 };
+        pct = centers[pm25OrAqi] ?? 50;
+      } else {
+        const v = Math.max(0, Math.min(pm25OrAqi, 120));
+        pct = (v / 120) * 100;
+      }
+      pin.style.opacity = "1";
+      pin.style.left = `${Math.max(1, Math.min(99, pct))}%`;
+    }
+
+    function renderSparkline(payload, predictedNext24h) {
+      const container = document.getElementById("sparklineContainer");
+      if (currentModel !== "timeseries" || !payload || predictedNext24h === undefined) {
+        container.classList.add("hidden");
+        return;
+      }
+      container.classList.remove("hidden");
+
+      const points = [
+        { label: "-7d", val: Number(payload.pm25_lag_168h) || 0 },
+        { label: "-24h", val: Number(payload.pm25_lag_24h) || 0 },
+        { label: "24h avg", val: Number(payload.pm25_avg_24h) || 0 },
+        { label: "-1h", val: Number(payload.pm25_lag_1h) || 0 },
+        { label: "Now", val: Number(payload.pm25_now) || 0 },
+        { label: "+24h", val: Number(predictedNext24h) || 0 }
+      ];
+
+      const delta = points[5].val - points[4].val;
+      const sign = delta >= 0 ? "+" : "";
+      const deltaEl = document.getElementById("deltaLabel");
+      deltaEl.textContent = `${sign}${delta.toFixed(1)} µg/m³ vs now`;
+      deltaEl.style.color = delta > 2 ? "var(--verypoor)" : delta < -2 ? "var(--good)" : "var(--text-muted)";
+
+      const w = 420;
+      const h = 92;
+      const padX = 22;
+      const padTop = 14;
+      const padBot = 22;
+      const maxVal = Math.max(...points.map(p => p.val), 25) * 1.12;
+      const minVal = 0;
+
+      const coords = points.map((p, idx) => {
+        const x = padX + (idx / (points.length - 1)) * (w - padX * 2);
+        const y = padTop + (1 - (p.val - minVal) / (maxVal - minVal)) * (h - padTop - padBot);
+        return { ...p, x, y };
+      });
+
+      const histLine = coords.slice(0, 5).map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      const forecastSeg = `M${coords[4].x.toFixed(1)},${coords[4].y.toFixed(1)} L${coords[5].x.toFixed(1)},${coords[5].y.toFixed(1)}`;
+
+      const svg = document.getElementById("sparklineSvg");
+      svg.innerHTML = `
+        <line x1="${padX}" y1="${h - padBot}" x2="${w - padX}" y2="${h - padBot}" stroke="var(--border)" stroke-width="1" />
+        <path d="${histLine}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" />
+        <path d="${forecastSeg}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3" />
+        ${coords.map((c, idx) => `
+          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${idx === 5 ? 4 : 3}" fill="${idx === 5 ? "var(--surface)" : "var(--accent)"}" stroke="var(--accent)" stroke-width="2" />
+          <text x="${c.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--text-subtle)">${c.label}</text>
+        `).join("")}
+      `;
+    }
+
+    function renderBatchTable(data) {
+      const container = document.getElementById("batchContainer");
+      const preds = data.predictions || [];
+      lastBatchResult = { model: data.model, predictions: preds };
+
+      container.classList.remove("hidden");
+      document.getElementById("batchCountLabel").textContent = `${data.count} rows predicted (${data.model})`;
+
+      const thead = document.getElementById("batchThead");
+      const tbody = document.getElementById("batchTbody");
+
+      if (data.model === "classification") {
+        thead.innerHTML = `<tr><th>Row</th><th class="num">Predicted AQI</th><th>Category</th></tr>`;
+        tbody.innerHTML = preds.map((row, i) => {
+          const style = CATEGORY_STYLES[row.category] || { color: "var(--text)", symbol: "●" };
+          return `<tr>
+            <td class="num" style="text-align:left;">#${i + 1}</td>
+            <td class="num">${row.predicted_aqi} / 5</td>
+            <td style="color:${style.color}; font-weight:600;">${style.symbol} ${escapeHtml(row.category)}</td>
+          </tr>`;
+        }).join("");
+      } else {
+        const key = data.model === "regression" ? "predicted_pm2_5" : "predicted_pm2_5_next_24h";
+        const label = data.model === "regression" ? "PM2.5 (µg/m³)" : "Next 24h PM2.5 (µg/m³)";
+        thead.innerHTML = `<tr><th>Row</th><th class="num">${label}</th><th>Category</th></tr>`;
+        tbody.innerHTML = preds.map((row, i) => {
+          const val = Number(row[key]);
+          const cat = row.category || pm25ToCategory(val);
+          const style = CATEGORY_STYLES[cat] || { color: "var(--text)", symbol: "●" };
+          return `<tr>
+            <td class="num" style="text-align:left;">#${i + 1}</td>
+            <td class="num">${val.toFixed(2)}</td>
+            <td style="color:${style.color}; font-weight:600;">${style.symbol} ${escapeHtml(cat)}</td>
+          </tr>`;
+        }).join("");
+      }
+    }
+
+    function updateResultStage(data, requestPayload) {
+      const numEl = document.getElementById("resultNumber");
+      const unitEl = document.getElementById("resultUnit");
+      const catEl = document.getElementById("resultCategory");
+      const ctxEl = document.getElementById("resultContext");
+      const subEl = document.getElementById("resultSub");
+      const advEl = document.getElementById("advisoryBox");
+      const batchContainer = document.getElementById("batchContainer");
+
+      // Batch upload response
+      if (data.predictions !== undefined) {
+        document.getElementById("sparklineContainer").classList.add("hidden");
+        renderBatchTable(data);
+        ctxEl.textContent = `Batch Upload · ${data.model}`;
+        numEl.textContent = data.count;
+        unitEl.textContent = data.count === 1 ? "prediction" : "predictions";
+        catEl.textContent = "Completed";
+        catEl.style.color = "var(--accent)";
+        subEl.textContent = "Inspect row-by-row estimates below or export as CSV.";
+        document.getElementById("gaugePin").style.opacity = "0";
+        advEl.innerHTML = `<strong>Batch Summary:</strong> Processed ${data.count} observation(s) using the ${escapeHtml(data.model)} model.`;
+        return;
+      }
+
+      batchContainer.classList.add("hidden");
+      const city = requestPayload?.city || "Station";
+
+      if (data.predicted_aqi !== undefined) {
+        const cat = data.category;
+        const style = CATEGORY_STYLES[cat] || { color: "var(--text)", symbol: "●", advice: "" };
+        ctxEl.textContent = `${city} · Weather Classification`;
+        numEl.textContent = `${data.predicted_aqi} / 5`;
+        unitEl.textContent = "AQI Band";
+        catEl.textContent = `${style.symbol} ${cat}`;
+        catEl.style.color = style.color;
+        subEl.textContent = "Derived solely from meteorological conditions.";
+        updateGauge(data.predicted_aqi, true);
+        renderSparkline(null);
+        advEl.innerHTML = `<strong>Health Guidance:</strong> ${escapeHtml(style.advice)}`;
+        addHistory({ model: "Weather AQI", city, value: `AQI ${data.predicted_aqi}/5`, category: cat });
+        return;
+      }
+
+      const pm25 = data.predicted_pm2_5 ?? data.predicted_pm2_5_next_24h;
+      const isTs = data.predicted_pm2_5_next_24h !== undefined;
+      const cat = data.category || pm25ToCategory(pm25);
+      const style = CATEGORY_STYLES[cat] || { color: "var(--text)", symbol: "●", advice: "" };
+
+      ctxEl.textContent = `${city} · ${isTs ? "24h Forecast" : "Current Estimate"}`;
+      numEl.textContent = Number(pm25).toFixed(2);
+      unitEl.textContent = "µg/m³ PM2.5";
+      catEl.textContent = `${style.symbol} ${cat}`;
+      catEl.style.color = style.color;
+      subEl.textContent = isTs
+        ? "Projected particulate concentration 24 hours ahead."
+        : "Estimated current particulate concentration.";
+
+      updateGauge(Number(pm25), false);
+      renderSparkline(requestPayload, isTs ? pm25 : undefined);
+      advEl.innerHTML = `<strong>Health Guidance:</strong> ${escapeHtml(style.advice)}`;
+      addHistory({
+        model: isTs ? "24h Forecast" : "Current PM2.5",
+        city,
+        value: `${Number(pm25).toFixed(2)} µg/m³`,
+        category: cat
+      });
+    }
+
+    function addHistory(entry) {
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      sessionHistory.unshift({ ...entry, time: now });
+      if (sessionHistory.length > 6) sessionHistory.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      if (!sessionHistory.length) {
+        list.innerHTML = `<div class="history-meta">No predictions recorded in this session yet.</div>`;
+        return;
+      }
+      list.innerHTML = sessionHistory.map(item => {
+        const style = CATEGORY_STYLES[item.category] || { color: "var(--text)", symbol: "●" };
+        return `
+          <div class="history-item">
+            <div>
+              <strong>${escapeHtml(item.city)}</strong>
+              <span class="history-meta"> · ${escapeHtml(item.model)} · ${escapeHtml(item.time)}</span>
+            </div>
+            <div class="mono" style="font-weight:600; color:${style.color};">
+              ${escapeHtml(item.value)} · ${escapeHtml(item.category)}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function clearHistory() {
+      sessionHistory = [];
+      renderHistory();
     }
 
     async function runPrediction() {
-      const model = document.getElementById("modelSelect").value;
+      const btn = document.getElementById("runBtn");
       const output = document.getElementById("output");
-      const summary = document.getElementById("summary");
-      output.textContent = "Running...";
-      summary.textContent = "";
+      clearError();
+      btn.disabled = true;
+      btn.textContent = "Running...";
+      output.textContent = "Running inference...";
 
       try {
         let res;
+        let parsedPayload = null;
+
         if (currentMode === "form") {
-          const payload = {};
-          Object.keys(SCHEMAS[model]).forEach(key => {
-            const value = document.getElementById(`field-${key}`).value;
-            payload[key] = key === "city" ? value : Number(value);
-          });
-          res = await fetch(`/predict/${model}`, {
+          parsedPayload = readFormPayload();
+          res = await fetch(`/predict/${currentModel}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(parsedPayload)
           });
         } else if (currentMode === "json") {
-          res = await fetch(`/predict/${model}`, {
+          const raw = document.getElementById("jsonInput").value;
+          parsedPayload = JSON.parse(raw);
+          res = await fetch(`/predict/${currentModel}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: document.getElementById("jsonInput").value
+            body: raw
           });
         } else {
           const fileInput = document.getElementById("fileInput");
           if (!fileInput.files.length) {
-            output.textContent = "Please choose a .csv or .json file first.";
+            showError("Please select or drop a .csv or .json file before running batch inference.");
+            output.textContent = "No file selected.";
             return;
           }
           const formData = new FormData();
           formData.append("file", fileInput.files[0]);
-          res = await fetch(`/predict/upload/${model}`, { method: "POST", body: formData });
+          res = await fetch(`/predict/upload/${currentModel}`, {
+            method: "POST",
+            body: formData
+          });
         }
 
         const data = await res.json();
-        summary.textContent = res.ok ? showSummary(data) : "Error";
         output.textContent = JSON.stringify(data, null, 2);
+
+        if (!res.ok) {
+          showError(formatApiError(data, res.status));
+          return;
+        }
+        updateResultStage(data, parsedPayload);
       } catch (err) {
+        showError(err.message || "Unable to reach the prediction API.");
         output.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Prediction";
       }
     }
 
+    function downloadSampleCsv() {
+      const sample = buildPayloadFromPreset(currentModel, activePreset);
+      const headers = Object.keys(sample);
+      const row = headers.map(h => sample[h]).join(",");
+      const csv = `${headers.join(",")}\n${row}\n`;
+      triggerDownload(csv, `smogpulse_${currentModel}_sample.csv`, "text/csv");
+    }
+
+    function downloadResultsCsv() {
+      if (!lastBatchResult || !lastBatchResult.predictions.length) return;
+      const rows = lastBatchResult.predictions;
+      const model = lastBatchResult.model;
+      let csv = "";
+      if (model === "classification") {
+        csv = "row,predicted_aqi,category\n" +
+          rows.map((r, i) => `${i + 1},${r.predicted_aqi},"${r.category}"`).join("\n");
+      } else {
+        const key = model === "regression" ? "predicted_pm2_5" : "predicted_pm2_5_next_24h";
+        csv = `row,${key},category\n` +
+          rows.map((r, i) => `${i + 1},${r[key]},"${r.category || pm25ToCategory(r[key])}"`).join("\n");
+      }
+      triggerDownload(csv, `smogpulse_${model}_results.csv`, "text/csv");
+    }
+
+    function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // File Drag & Drop Wiring
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    dropzone.addEventListener("dragover", e => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        updateSelectedFileName();
+      }
+    });
+    fileInput.addEventListener("change", updateSelectedFileName);
+
+    function updateSelectedFileName() {
+      const el = document.getElementById("fileNameDisplay");
+      if (fileInput.files.length) {
+        const f = fileInput.files[0];
+        el.textContent = `Selected: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+
+    // Theme Toggle
+    function toggleTheme() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const next = isDark ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("smogpulse_theme", next);
+      document.getElementById("themeToggle").textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem("smogpulse_theme");
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const theme = saved || (prefersDark ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+      document.getElementById("themeToggle").textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+    }
+
+    // Real API Health Check
+    async function checkHealth() {
+      const el = document.getElementById("apiStatus");
+      try {
+        const res = await fetch("/health");
+        if (res.ok) {
+          el.textContent = "API Status · Online";
+          el.className = "api-status ok";
+        } else {
+          el.textContent = `API Status · HTTP ${res.status}`;
+          el.className = "api-status err";
+        }
+      } catch {
+        el.textContent = "API Status · Offline";
+        el.className = "api-status err";
+      }
+    }
+
+    initTheme();
     renderFields();
+    checkHealth();
   </script>
 </body>
 </html>

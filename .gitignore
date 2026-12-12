@@ -10,3 +10,5 @@ reports/*
 !reports/.gitkeep
 features/*
 !features/.gitkeep
+.vercel
+.env*

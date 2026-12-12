@@ -78,14 +78,49 @@ jobs:
         run: |
           docker rm -f ${{ env.CONTAINER_NAME }} || true
 
-  notify-discord:
+  deploy-to-vercel:
     needs: [checks-and-tests, docker-build-and-run]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Get the newly trained models
+        uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: models/
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Pull Vercel Environment Information
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build Project Artifacts
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy Project Artifacts to Vercel
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+  notify-discord:
+    needs: [checks-and-tests, docker-build-and-run, deploy-to-vercel]
     if: always()
     runs-on: ubuntu-latest
     env:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       CHECKS_RESULT: ${{ needs.checks-and-tests.result }}
       DOCKER_RESULT: ${{ needs.docker-build-and-run.result }}
+      DEPLOY_RESULT: ${{ needs.deploy-to-vercel.result }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Send CI/CD result to Discord
@@ -94,11 +129,11 @@ jobs:
             echo "DISCORD_WEBHOOK_URL not set; skipping notification."
             exit 0
           fi
-          if [ "$CHECKS_RESULT" = "success" ] && [ "$DOCKER_RESULT" = "success" ]; then
+          if [ "$CHECKS_RESULT" = "success" ] && [ "$DOCKER_RESULT" = "success" ] && { [ "$DEPLOY_RESULT" = "success" ] || [ "$DEPLOY_RESULT" = "skipped" ]; }; then
             STATUS="SUCCESS"
           else
             STATUS="FAILED"
           fi
-          MESSAGE="**AQI CI/CD - $STATUS**\nChecks, Prefect & Pytest: $CHECKS_RESULT\nDocker build & run: $DOCKER_RESULT\n$RUN_URL"
+          MESSAGE="**AQI CI/CD - $STATUS**\nChecks, Prefect & Pytest: $CHECKS_RESULT\nDocker build & run: $DOCKER_RESULT\nVercel deploy: $DEPLOY_RESULT\n$RUN_URL"
           curl -s -H "Content-Type: application/json" -X POST \
             -d "{\"content\": \"$MESSAGE\"}" "$DISCORD_WEBHOOK_URL"

@@ -120,8 +120,11 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
 
-      - name: Remove heavy requirements.txt for Vercel build
-        run: rm -f requirements.txt
+      - name: Clean workspace for Vercel bundle
+        run: |
+          rm -f requirements.txt
+          rm -rf tests flows data datasets notebooks docs .git .github
+          du -sh * 2>/dev/null || true
 
       - name: Build Project Artifacts
         run: vercel build --prod --token="$(printf '%s' "${{ secrets.VERCEL_TOKEN }}" | tr -d '[:space:]')"

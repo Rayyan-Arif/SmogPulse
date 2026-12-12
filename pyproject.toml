@@ -13,13 +13,5 @@ dependencies = [
     "joblib",
 ]
 
-
-[dependency-groups]
-dev = [
-    "prefect",
-    "deepchecks",
-    "pytest",
-]
-
 [tool.vercel]
 entrypoint = "api.api:app"

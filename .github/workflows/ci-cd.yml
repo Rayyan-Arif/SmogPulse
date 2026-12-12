@@ -102,13 +102,18 @@ jobs:
 
       - name: Verify secrets and link Vercel project
         run: |
-          if [ -z "${{ secrets.VERCEL_TOKEN }}" ] || [ -z "${{ secrets.VERCEL_ORG_ID }}" ] || [ -z "${{ secrets.VERCEL_PROJECT_ID }}" ]; then
-            echo "ERROR: One or more secrets (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID) are empty! Check Settings -> Secrets and variables -> Actions -> Repository secrets."
+          CLEAN_ORG=$(printf '%s' "${{ secrets.VERCEL_ORG_ID }}" | tr -d '[:space:]')
+          CLEAN_PRJ=$(printf '%s' "${{ secrets.VERCEL_PROJECT_ID }}" | tr -d '[:space:]')
+          echo "ORG length: ${#CLEAN_ORG}, PRJ length: ${#CLEAN_PRJ}"
+          if [ "${#CLEAN_ORG}" -ne 29 ] || [ "${#CLEAN_PRJ}" -ne 30 ]; then
+            echo "ERROR: Invalid ID length! Expected ORG=29, PRJ=30."
             exit 1
           fi
+          rm -rf .vercel
           mkdir -p .vercel
-          printf '{"projectId":"%s","orgId":"%s"}\n' "${{ secrets.VERCEL_PROJECT_ID }}" "${{ secrets.VERCEL_ORG_ID }}" > .vercel/project.json
+          printf '{"projectId":"%s","orgId":"%s"}\n' "$CLEAN_PRJ" "$CLEAN_ORG" > .vercel/project.json
 
+      
       - name: Pull Vercel Environment Information
         run: vercel pull --yes --environment=production --scope="${{ secrets.VERCEL_ORG_ID }}" --token="${{ secrets.VERCEL_TOKEN }}"
 

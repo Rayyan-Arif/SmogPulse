@@ -859,7 +859,6 @@
       <nav class="nav-links" aria-label="Primary Navigation">
         <a href="#predictor">Predictor</a>
         <a href="#aqi-bands">AQI Bands</a>
-        <a href="/docs" target="_blank" rel="noopener noreferrer">API Docs</a>
       </nav>
       <button type="button" id="themeToggle" class="topbar-action" onclick="toggleTheme()">Dark Mode</button>
     </div>
@@ -879,22 +878,20 @@
           <span>Peshawar</span>
           <span aria-hidden="true">·</span>
           <span>Quetta</span>
-          <span aria-hidden="true">·</span>
-          <span>Decision Tree Inference Engine</span>
         </div>
       </div>
-      <div id="apiStatus" class="api-status">Checking /health...</div>
+      <div id="apiStatus" class="api-status">Checking prediction service…</div>
     </section>
 
     <div class="toolbar">
       <div class="segmented" role="tablist" aria-label="Prediction Model">
         <button type="button" role="tab" id="model-tab-timeseries" class="active" onclick="selectModel('timeseries')">24h PM2.5 Forecast</button>
         <button type="button" role="tab" id="model-tab-regression" onclick="selectModel('regression')">Current PM2.5</button>
-        <button type="button" role="tab" id="model-tab-classification" onclick="selectModel('classification')">Weather AQI Class</button>
+        <button type="button" role="tab" id="model-tab-classification" onclick="selectModel('classification')">AQI from Weather</button>
       </div>
 
       <div class="presets">
-        <span class="presets-label">City Presets:</span>
+        <span class="presets-label">City Examples</span>
         <button type="button" class="preset-btn active" data-preset="lahore_winter" onclick="applyPreset('lahore_winter')">Lahore Winter</button>
         <button type="button" class="preset-btn" data-preset="karachi_coastal" onclick="applyPreset('karachi_coastal')">Karachi Breeze</button>
         <button type="button" class="preset-btn" data-preset="islamabad_clear" onclick="applyPreset('islamabad_clear')">Islamabad Clear</button>
@@ -905,17 +902,17 @@
 
     <div class="workspace">
       <!-- Left Input Console -->
-      <section class="panel" aria-label="Model Parameters">
+      <section class="panel" aria-label="Prediction inputs">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title" id="modelHeading">PM2.5 in the Next 24 Hours (Time Series)</h2>
-            <p class="panel-desc" id="modelDesc">Predicts tomorrow's PM2.5 concentration using lag history and meteorological features.</p>
+            <h2 class="panel-title" id="modelHeading">24-Hour PM2.5 Forecast</h2>
+            <p class="panel-desc" id="modelDesc">Use recent PM2.5 readings and local weather to estimate the level 24 hours from now.</p>
           </div>
 
           <div class="segmented" role="tablist" aria-label="Input Method">
             <button type="button" id="tab-form" class="active" onclick="setMode('form')">Form</button>
-            <button type="button" id="tab-json" onclick="setMode('json')">Raw JSON</button>
-            <button type="button" id="tab-file" onclick="setMode('file')">CSV / JSON</button>
+            <button type="button" id="tab-json" onclick="setMode('json')">Paste JSON</button>
+            <button type="button" id="tab-file" onclick="setMode('file')">Upload File</button>
           </div>
         </div>
 
@@ -923,7 +920,7 @@
 
         <div id="mode-json" class="hidden">
           <div class="field-label">
-            <span>JSON Request Payload</span>
+            <span>Prediction Inputs in JSON</span>
             <button type="button" class="btn-secondary" onclick="formatJson()">Format JSON</button>
           </div>
           <textarea id="jsonInput" spellcheck="false"></textarea>
@@ -931,15 +928,15 @@
 
         <div id="mode-file" class="hidden">
           <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload CSV or JSON file">
-            <p class="dropzone-title">Drop a .csv or .json file here, or click to browse</p>
-            <p class="dropzone-sub">Batch predictions return one AQI or PM2.5 estimate per row.</p>
+            <p class="dropzone-title">Drop a CSV or JSON file here, or click to browse</p>
+            <p class="dropzone-sub">Get one prediction for each entry in your file.</p>
             <div id="fileNameDisplay" class="file-selected hidden"></div>
             <input type="file" id="fileInput" accept=".csv,.json" class="hidden" />
           </div>
 
           <div class="schema-box">
             <div class="schema-header">
-              <span>Required Columns for <span id="schemaModelName">timeseries</span></span>
+              <span>Required Fields for <span id="schemaModelName">24-Hour PM2.5 Forecast</span></span>
               <button type="button" class="btn-secondary" onclick="downloadSampleCsv()">Download Sample CSV</button>
             </div>
             <div id="fileHint" class="schema-cols"></div>
@@ -947,18 +944,18 @@
         </div>
 
         <div class="action-bar">
-          <button type="button" class="btn-secondary" onclick="resetCurrentPreset()">Reset Preset</button>
+          <button type="button" class="btn-secondary" onclick="resetCurrentPreset()">Reset to Example</button>
           <button type="button" id="runBtn" class="btn-primary" onclick="runPrediction()">Run Prediction</button>
         </div>
       </section>
 
       <!-- Right Telemetry & Output Stage -->
-      <aside class="sticky-stage" aria-label="Prediction Telemetry">
+      <aside class="sticky-stage" aria-label="Prediction results">
         <section class="panel">
           <div id="errorBanner" class="error-banner hidden"></div>
 
           <div class="readout-top">
-            <span class="readout-label" id="resultContext">Awaiting inference</span>
+            <span class="readout-label" id="resultContext">No prediction yet</span>
             <span class="readout-category" id="resultCategory">Ready</span>
           </div>
 
@@ -966,7 +963,7 @@
             <span class="readout-number" id="resultNumber">--</span>
             <span class="readout-unit" id="resultUnit">µg/m³</span>
           </div>
-          <p class="readout-sub" id="resultSub">Adjust parameters or choose a city preset, then run prediction.</p>
+          <p class="readout-sub" id="resultSub">Enter your readings or choose a city example, then select Run Prediction.</p>
 
           <!-- Calibrated PM2.5 / AQI Band Gauge -->
           <div class="gauge-wrap">
@@ -993,7 +990,7 @@
           <!-- 24h Trajectory Sparkline (Time Series) -->
           <div id="sparklineContainer" class="sparkline-box hidden">
             <div class="sparkline-header">
-              <span>PM2.5 Trajectory (7d Lag → +24h Forecast)</span>
+              <span>Past PM2.5 Readings and 24-Hour Forecast</span>
               <span id="deltaLabel" class="mono"></span>
             </div>
             <svg id="sparklineSvg" class="sparkline-svg" viewBox="0 0 420 92" preserveAspectRatio="none"></svg>
@@ -1014,22 +1011,22 @@
           </div>
 
           <div id="advisoryBox" class="advisory">
-            <strong>Health Guidance:</strong> Run a model prediction to view exposure guidance calibrated to Pakistan AQI bands.
+            <strong>Health Guidance</strong> will appear here after you run a prediction.
           </div>
 
           <details>
-            <summary>Raw JSON Response</summary>
-            <pre id="output">Waiting for input...</pre>
+            <summary>View Result as JSON</summary>
+            <pre id="output">Run a prediction to see the result.</pre>
           </details>
         </section>
 
         <section class="panel" id="historyPanel">
           <div class="panel-header" style="padding-bottom: 12px; margin-bottom: 8px;">
-            <h3 class="panel-title" style="font-size: 14px;">Recent Session Runs</h3>
+            <h3 class="panel-title" style="font-size: 14px;">Recent Predictions</h3>
             <button type="button" class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="clearHistory()">Clear</button>
           </div>
           <div id="historyList" class="history-list">
-            <div class="history-meta">No predictions recorded in this session yet.</div>
+            <div class="history-meta">Your recent predictions will appear here.</div>
           </div>
         </section>
       </aside>
@@ -1037,8 +1034,8 @@
 
     <!-- AQI Band Reference -->
     <section class="bands-section" id="aqi-bands">
-      <h2 class="panel-title">Calibrated PM2.5 &amp; AQI Classification Bands</h2>
-      <p class="panel-desc">Thresholds used across SmogPulse regression, classification, and 24-hour forecasting endpoints.</p>
+      <h2 class="panel-title">PM2.5 and Air Quality Categories</h2>
+      <p class="panel-desc">See how PM2.5 levels correspond to air quality categories, from Good to Very Poor.</p>
       <div class="bands-grid">
         <div class="band-card">
           <div class="band-title" style="color: var(--good);">1 · Good</div>
@@ -1074,16 +1071,16 @@
 
     const MODEL_META = {
       timeseries: {
-        title: "PM2.5 in the Next 24 Hours (Time Series)",
-        desc: "Forecasts PM2.5 24 hours ahead using lag concentrations and local weather."
+        title: "24-Hour PM2.5 Forecast",
+        desc: "Use recent PM2.5 readings and local weather to estimate the level 24 hours from now."
       },
       regression: {
-        title: "Current PM2.5 Concentration (Regression)",
-        desc: "Estimates instantaneous PM2.5 from weather conditions and co-emitted trace gases."
+        title: "Current PM2.5 Estimate",
+        desc: "Use local weather and gas readings to estimate the current PM2.5 level."
       },
       classification: {
-        title: "AQI Category from Weather (Classification)",
-        desc: "Classifies air quality (1–5) from meteorological dynamics without pollutant inputs."
+        title: "Air Quality Index from Weather",
+        desc: "Use local weather to estimate the Air Quality Index (AQI) on a scale from 1 to 5."
       }
     };
 
@@ -1141,17 +1138,17 @@
           ]
         },
         {
-          section: "PM2.5 History & Lags",
+          section: "PM2.5 Readings",
           items: [
             { key: "pm25_now", label: "Current PM2.5", min: 0, step: "any", unit: "µg/m³" },
-            { key: "pm25_lag_1h", label: "1h Lag PM2.5", min: 0, step: "any", unit: "µg/m³" },
-            { key: "pm25_lag_24h", label: "24h Lag PM2.5", min: 0, step: "any", unit: "µg/m³" },
-            { key: "pm25_lag_168h", label: "7-Day Lag PM2.5", min: 0, step: "any", unit: "µg/m³" },
-            { key: "pm25_avg_24h", label: "24h Rolling Mean", min: 0, step: "any", unit: "µg/m³" }
+            { key: "pm25_lag_1h", label: "PM2.5 1 Hour Ago", min: 0, step: "any", unit: "µg/m³" },
+            { key: "pm25_lag_24h", label: "PM2.5 24 Hours Ago", min: 0, step: "any", unit: "µg/m³" },
+            { key: "pm25_lag_168h", label: "PM2.5 7 Days Ago", min: 0, step: "any", unit: "µg/m³" },
+            { key: "pm25_avg_24h", label: "Average PM2.5 Over the Past 24 Hours", min: 0, step: "any", unit: "µg/m³" }
           ]
         },
         {
-          section: "Meteorological Conditions",
+          section: "Weather Conditions",
           items: [
             { key: "temperature_2m", label: "Temperature (2m)", step: "any", unit: "°C" },
             { key: "relative_humidity_2m", label: "Relative Humidity", min: 0, max: 100, step: "any", unit: "%" },
@@ -1171,7 +1168,7 @@
           ]
         },
         {
-          section: "Meteorological Conditions",
+          section: "Weather Conditions",
           items: [
             { key: "temperature_2m", label: "Temperature (2m)", step: "any", unit: "°C" },
             { key: "relative_humidity_2m", label: "Relative Humidity", min: 0, max: 100, step: "any", unit: "%" },
@@ -1184,7 +1181,7 @@
           ]
         },
         {
-          section: "Atmospheric Trace Gases",
+          section: "Gas Readings",
           items: [
             { key: "components_co", label: "Carbon Monoxide (CO)", min: 0, step: "any", unit: "µg/m³" },
             { key: "components_no", label: "Nitric Oxide (NO)", min: 0, step: "any", unit: "µg/m³" },
@@ -1206,7 +1203,7 @@
           ]
         },
         {
-          section: "Meteorological Conditions",
+          section: "Weather Conditions",
           items: [
             { key: "temperature_2m", label: "Temperature (2m)", step: "any", unit: "°C" },
             { key: "relative_humidity_2m", label: "Relative Humidity", min: 0, max: 100, step: "any", unit: "%" },
@@ -1272,7 +1269,7 @@
       });
       document.getElementById("modelHeading").textContent = MODEL_META[model].title;
       document.getElementById("modelDesc").textContent = MODEL_META[model].desc;
-      document.getElementById("schemaModelName").textContent = model;
+      document.getElementById("schemaModelName").textContent = MODEL_META[model].title;
       renderFields();
     }
 
@@ -1372,7 +1369,7 @@
         document.getElementById("jsonInput").value = JSON.stringify(parsed, null, 2);
         clearError();
       } catch (err) {
-        showError("Invalid JSON syntax: " + err.message);
+        showError("Check your JSON formatting. " + err.message);
       }
     }
 
@@ -1472,7 +1469,7 @@
       lastBatchResult = { model: data.model, predictions: preds };
 
       container.classList.remove("hidden");
-      document.getElementById("batchCountLabel").textContent = `${data.count} rows predicted (${data.model})`;
+      document.getElementById("batchCountLabel").textContent = `${data.count} ${data.count === 1 ? "prediction" : "predictions"}`;
 
       const thead = document.getElementById("batchThead");
       const tbody = document.getElementById("batchTbody");
@@ -1517,14 +1514,14 @@
       if (data.predictions !== undefined) {
         document.getElementById("sparklineContainer").classList.add("hidden");
         renderBatchTable(data);
-        ctxEl.textContent = `Batch Upload · ${data.model}`;
+        ctxEl.textContent = MODEL_META[data.model].title;
         numEl.textContent = data.count;
         unitEl.textContent = data.count === 1 ? "prediction" : "predictions";
         catEl.textContent = "Completed";
         catEl.style.color = "var(--accent)";
-        subEl.textContent = "Inspect row-by-row estimates below or export as CSV.";
+        subEl.textContent = "See the results below or download them as a CSV file.";
         document.getElementById("gaugePin").style.opacity = "0";
-        advEl.innerHTML = `<strong>Batch Summary:</strong> Processed ${data.count} observation(s) using the ${escapeHtml(data.model)} model.`;
+        advEl.innerHTML = "<strong>Air Quality Categories</strong> are shown next to each prediction.";
         return;
       }
 
@@ -1534,12 +1531,12 @@
       if (data.predicted_aqi !== undefined) {
         const cat = data.category;
         const style = CATEGORY_STYLES[cat] || { color: "var(--text)", symbol: "●", advice: "" };
-        ctxEl.textContent = `${city} · Weather Classification`;
+        ctxEl.textContent = `${city} · AQI from Weather`;
         numEl.textContent = `${data.predicted_aqi} / 5`;
         unitEl.textContent = "AQI Band";
         catEl.textContent = `${style.symbol} ${cat}`;
         catEl.style.color = style.color;
-        subEl.textContent = "Derived solely from meteorological conditions.";
+        subEl.textContent = "This air quality estimate uses local weather conditions.";
         updateGauge(data.predicted_aqi, true);
         renderSparkline(null);
         advEl.innerHTML = `<strong>Health Guidance:</strong> ${escapeHtml(style.advice)}`;
@@ -1558,8 +1555,8 @@
       catEl.textContent = `${style.symbol} ${cat}`;
       catEl.style.color = style.color;
       subEl.textContent = isTs
-        ? "Projected particulate concentration 24 hours ahead."
-        : "Estimated current particulate concentration.";
+        ? "Estimated PM2.5 level 24 hours from now."
+        : "Estimated PM2.5 level for the readings you entered.";
 
       updateGauge(Number(pm25), false);
       renderSparkline(requestPayload, isTs ? pm25 : undefined);
@@ -1582,7 +1579,7 @@
     function renderHistory() {
       const list = document.getElementById("historyList");
       if (!sessionHistory.length) {
-        list.innerHTML = `<div class="history-meta">No predictions recorded in this session yet.</div>`;
+        list.innerHTML = `<div class="history-meta">Your recent predictions will appear here.</div>`;
         return;
       }
       list.innerHTML = sessionHistory.map(item => {
@@ -1611,8 +1608,8 @@
       const output = document.getElementById("output");
       clearError();
       btn.disabled = true;
-      btn.textContent = "Running...";
-      output.textContent = "Running inference...";
+      btn.textContent = "Predicting…";
+      output.textContent = "Calculating your prediction…";
 
       try {
         let res;
@@ -1636,7 +1633,7 @@
         } else {
           const fileInput = document.getElementById("fileInput");
           if (!fileInput.files.length) {
-            showError("Please select or drop a .csv or .json file before running batch inference.");
+            showError("Choose a CSV or JSON file to run predictions.");
             output.textContent = "No file selected.";
             return;
           }
@@ -1657,7 +1654,7 @@
         }
         updateResultStage(data, parsedPayload);
       } catch (err) {
-        showError(err.message || "Unable to reach the prediction API.");
+        showError(err.message || "Could not reach the prediction service. Please try again.");
         output.textContent = "Error: " + err.message;
       } finally {
         btn.disabled = false;
@@ -1759,14 +1756,14 @@
       try {
         const res = await fetch("/health");
         if (res.ok) {
-          el.textContent = "API Status · Online";
+          el.textContent = "Prediction service online";
           el.className = "api-status ok";
         } else {
-          el.textContent = `API Status · HTTP ${res.status}`;
+          el.textContent = "Prediction service unavailable";
           el.className = "api-status err";
         }
       } catch {
-        el.textContent = "API Status · Offline";
+        el.textContent = "Prediction service unavailable";
         el.className = "api-status err";
       }
     }

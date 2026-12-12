@@ -7,6 +7,9 @@ on:
     branches: ["main", "master"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   IMAGE_NAME: aqi-api
   CONTAINER_NAME: aqi-test-container
@@ -43,11 +46,13 @@ jobs:
         run: |
           python -m pytest -v
 
-      - name: Save trained models for the Docker job
+      - name: Save trained models for Docker and Vercel
         uses: actions/upload-artifact@v4
         with:
           name: models
-          path: models/
+          path: models/*.joblib
+          if-no-files-found: error
+          compression-level: 0
 
   docker-build-and-run:
     needs: checks-and-tests
@@ -69,9 +74,12 @@ jobs:
       - name: Run Docker container and test it
         run: |
           docker run -d --name ${{ env.CONTAINER_NAME }} -p 8000:8000 ${{ env.IMAGE_NAME }}:latest
-          sleep 10
-          docker ps -f "name=${{ env.CONTAINER_NAME }}"
-          curl -f http://localhost:8000/health
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 --max-time 10 http://localhost:8000/health
+          curl --fail --silent --show-error --output /dev/null http://localhost:8000/
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs "$CONTAINER_NAME" || true
 
       - name: Stop and clean up container
         if: always()
@@ -80,8 +88,12 @@ jobs:
 
   deploy-to-vercel:
     needs: [checks-and-tests, docker-build-and-run]
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -89,48 +101,64 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Prepare the Vercel build directory
+        run: |
+          VERCEL_APP_DIR="$RUNNER_TEMP/smogpulse-vercel"
+          mkdir -p "$VERCEL_APP_DIR"
+          cp -r api frontend src pyproject.toml "$VERCEL_APP_DIR/"
+          # The linked project runs pip install -r requirements.txt.
+          # Generate that manifest from the API dependencies only.
+          python - <<'PY' > "$VERCEL_APP_DIR/requirements.txt"
+          import tomllib
+          from pathlib import Path
+
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+          print(*project["dependencies"], sep="\n")
+          PY
+          echo "VERCEL_APP_DIR=$VERCEL_APP_DIR" >> "$GITHUB_ENV"
 
       - name: Get the newly trained models
         uses: actions/download-artifact@v4
         with:
           name: models
-          path: models/
+          path: ${{ env.VERCEL_APP_DIR }}/models
 
       - name: Install Vercel CLI
-        run: npm install -g vercel@latest
+        run: npm install -g vercel@69.1.0
 
-      - name: Verify secrets and link Vercel project
+      - name: Verify Vercel credentials are configured
         run: |
-          CLEAN_ORG=$(printf '%s' "${{ secrets.VERCEL_ORG_ID }}" | tr -d '[:space:]')
-          CLEAN_PRJ=$(printf '%s' "${{ secrets.VERCEL_PROJECT_ID }}" | tr -d '[:space:]')
-          echo "ORG length: ${#CLEAN_ORG}, PRJ length: ${#CLEAN_PRJ}"
-          if [ "${#CLEAN_ORG}" -ne 29 ] || [ "${#CLEAN_PRJ}" -ne 32 ]; then
-            echo "ERROR: Invalid ID length! Expected ORG=29, PRJ=32."
-            exit 1
-          fi
-          rm -rf .vercel
-          mkdir -p .vercel
-          printf '{"projectId":"%s","orgId":"%s"}\n' "$CLEAN_PRJ" "$CLEAN_ORG" > .vercel/project.json
+          for name in VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
 
-      
-      - name: Pull Vercel Environment Information
-        run: vercel pull --yes --environment=production --scope="${{ secrets.VERCEL_ORG_ID }}" --token="${{ secrets.VERCEL_TOKEN }}"
+      - name: Pull Vercel production settings
+        working-directory: ${{ env.VERCEL_APP_DIR }}
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
+      - name: Build the Vercel function
+        working-directory: ${{ env.VERCEL_APP_DIR }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
 
-      - name: Clean workspace for Vercel bundle
+      - name: Deploy and verify the production release
+        working-directory: ${{ env.VERCEL_APP_DIR }}
+        shell: bash
         run: |
-          rm -f requirements.txt
-          rm -rf tests flows data datasets notebooks docs .git .github
-          du -sh * 2>/dev/null || true
-
-      - name: Build Project Artifacts
-        run: vercel build --prod --token="$(printf '%s' "${{ secrets.VERCEL_TOKEN }}" | tr -d '[:space:]')"
-
-      - name: Deploy Project Artifacts to Vercel
-        run: vercel deploy --prebuilt --prod --scope="${{ secrets.VERCEL_ORG_ID }}" --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN" \
+            --verify-path /health --verify-path / | tee -a "$GITHUB_STEP_SUMMARY"
 
   notify-discord:
     needs: [checks-and-tests, docker-build-and-run, deploy-to-vercel]

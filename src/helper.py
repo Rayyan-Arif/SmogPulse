@@ -80,7 +80,7 @@ def get_metrics(task: str, y_true, y_pred) -> dict:
 
 
 def load_latest_model(model_prefix: str):
-    models_dir = Path("models")
+    models_dir = Path(__file__).resolve().parents[1] / "models"
     files = list(models_dir.glob(f"{model_prefix}_*.joblib"))
 
     if not files:

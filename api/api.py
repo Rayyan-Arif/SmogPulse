@@ -1,6 +1,7 @@
 import io
 import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 
 import pandas as pd
@@ -150,4 +151,5 @@ async def predict_from_file(
     return {"model": model_type, "count": len(preds), "predictions": preds}
 
 
-app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
+frontend_dir = Path(__file__).resolve().parents[1] / "frontend"
+app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")

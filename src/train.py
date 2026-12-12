@@ -15,13 +15,15 @@ from sklearn.tree import DecisionTreeRegressor
 
 from src.helper import get_metrics, make_model, split_data
 
-# Best models from reports/experiment_results.csv
 BEST_MODELS = {
-    # Decision Tree depth 15: test R2 0.9667 (Decision Tree depth 15: 0.936, linear models: 0.918)
-    "regression": RandomForestRegressor(n_estimators=100,random_state=42,n_jobs=-1),
-    # Decision Tree depth 15: test F1 0.698 (Decision Tree depth 15: 0.55, logistic regression 0.34, SVM 0.41)
-    "classification": RandomForestClassifier(n_estimators=100,random_state=42,class_weight="balanced",n_jobs=-1),
-    # Decision Tree depth 5: test R2 0.69 (baseline "same as now": 0.65)
+    # Bound the forest size so the models fit in the Vercel function bundle.
+    "regression": RandomForestRegressor(
+        n_estimators=100, max_leaf_nodes=4096, random_state=42, n_jobs=-1
+    ),
+    "classification": RandomForestClassifier(
+        n_estimators=100, max_leaf_nodes=4096, random_state=42,
+        class_weight="balanced", n_jobs=-1
+    ),
     "timeseries": DecisionTreeRegressor(max_depth=5, random_state=42),
 }
 
@@ -53,7 +55,7 @@ def train_models(
         print("Train:", train_metrics)
         print("Test :", test_metrics)
 
-        joblib.dump(model, models_dir / f"{task}_model_{run_timestamp}.joblib")
+        joblib.dump(model, models_dir / f"{task}_model_{run_timestamp}.joblib", compress=3)
         records.append({"task": task, "model_name": type(estimator).__name__,
                         "params": str(estimator.get_params()),
                         "version": run_timestamp, **test_metrics})

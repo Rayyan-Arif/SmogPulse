@@ -5,10 +5,10 @@ CS351 Artificial Intelligence project. Domain: **Earth & Environmental Intellige
 Hourly air quality and weather data for Islamabad, Karachi, Lahore, Peshawar and Quetta
 (Aug 2021 – Jun 2024), used for three ML tasks:
 
-| Task | Predicts | Best model |
+| Task | Predicts | Trained model |
 |---|---|---|
-| Regression | PM2.5 right now | Decision Tree (depth 15) |
-| Classification | AQI category 1–5 (Good … Very Poor) | Decision Tree (depth 15) |
+| Regression | PM2.5 right now | Random Forest |
+| Classification | AQI category 1–5 (Good … Very Poor) | Random Forest |
 | Time series | PM2.5 24 hours later | Decision Tree (depth 5) |
 
 ## Project structure
@@ -67,3 +67,7 @@ docker run -p 8000:8000 aqi-api
 
 Discord alerts: set the `DISCORD_WEBHOOK_URL` environment variable (and add it as a GitHub
 secret for CI/CD).
+
+GitHub Actions deploys `main` to Vercel after the training, pytest, and Docker checks pass.
+Set `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, and `VERCEL_TOKEN` in GitHub Actions secrets.
+The deployed FastAPI app uses Python 3.12 and the runtime dependencies in `pyproject.toml`.

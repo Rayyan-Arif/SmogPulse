@@ -74,7 +74,7 @@ jobs:
       - name: Run Docker container and test it
         run: |
           docker run -d --name ${{ env.CONTAINER_NAME }} -p 8000:8000 ${{ env.IMAGE_NAME }}:latest
-          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 --max-time 10 http://localhost:8000/health
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 --max-time 10 http://localhost:8000/health
           curl --fail --silent --show-error --output /dev/null http://localhost:8000/
 
       - name: Show container logs on failure
@@ -151,6 +151,8 @@ jobs:
 
       - name: Build the Vercel function
         working-directory: ${{ env.VERCEL_APP_DIR }}
+        env:
+          VERCEL_PYTHON_DISABLE_RUNTIME_INSTALL: "1"
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
       - name: Deploy and verify the production release

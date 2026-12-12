@@ -155,12 +155,20 @@ jobs:
           VERCEL_PYTHON_DISABLE_RUNTIME_INSTALL: "1"
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
-      - name: Deploy and verify the production release
+      - name: Deploy the production release
         working-directory: ${{ env.VERCEL_APP_DIR }}
         shell: bash
+        run: vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify the production API and frontend
+        shell: bash
+        env:
+          VERCEL_PRODUCTION_URL: ${{ vars.VERCEL_PRODUCTION_URL || 'https://smogpulse.vercel.app' }}
         run: |
-          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN" \
-            --verify-path /health --verify-path / | tee -a "$GITHUB_STEP_SUMMARY"
+          production_url=${VERCEL_PRODUCTION_URL%/}
+          curl_options=(--fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 3 --max-time 15)
+          curl "${curl_options[@]}" "$production_url/health" | jq -e '.status == "ok"'
+          curl "${curl_options[@]}" --output /dev/null "$production_url/"
 
   notify-discord:
     needs: [checks-and-tests, docker-build-and-run, deploy-to-vercel]

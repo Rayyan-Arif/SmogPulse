@@ -105,8 +105,8 @@ jobs:
           CLEAN_ORG=$(printf '%s' "${{ secrets.VERCEL_ORG_ID }}" | tr -d '[:space:]')
           CLEAN_PRJ=$(printf '%s' "${{ secrets.VERCEL_PROJECT_ID }}" | tr -d '[:space:]')
           echo "ORG length: ${#CLEAN_ORG}, PRJ length: ${#CLEAN_PRJ}"
-          if [ "${#CLEAN_ORG}" -ne 29 ] || [ "${#CLEAN_PRJ}" -ne 30 ]; then
-            echo "ERROR: Invalid ID length! Expected ORG=29, PRJ=30."
+          if [ "${#CLEAN_ORG}" -ne 29 ] || [ "${#CLEAN_PRJ}" -ne 32 ]; then
+            echo "ERROR: Invalid ID length! Expected ORG=29, PRJ=32."
             exit 1
           fi
           rm -rf .vercel

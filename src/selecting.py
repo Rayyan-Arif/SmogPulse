@@ -40,7 +40,7 @@ candidates = {
                                                          random_state=42),
         "decision_tree_depth_15": DecisionTreeClassifier(max_depth=15, min_samples_leaf=10,
                                                          random_state=42),
-        "random_forest": RandomForestClassifier(n_estimators=100, random_state=42, class_weight="balanced", n_jobs=-1),
+        "random_forest": RandomForestClassifier(n_estimators=100, criterion="entropy", random_state=42, class_weight="balanced", n_jobs=-1),
     },
     "timeseries": {
         "decision_tree_no_limit": DecisionTreeRegressor(random_state=42),

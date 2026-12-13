@@ -21,7 +21,7 @@ BEST_MODELS = {
         n_estimators=100, max_leaf_nodes=4096, random_state=42, n_jobs=-1
     ),
     "classification": RandomForestClassifier(
-        n_estimators=100, max_leaf_nodes=4096, random_state=42,
+        n_estimators=100, criterion="entropy", max_leaf_nodes=4096, random_state=42,
         class_weight="balanced", n_jobs=-1
     ),
     "timeseries": DecisionTreeRegressor(max_depth=5, random_state=42),

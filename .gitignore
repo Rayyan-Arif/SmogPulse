@@ -2,7 +2,6 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
-.env
 .pytest_cache/
 models/*
 !models/.gitkeep
@@ -11,4 +10,5 @@ reports/*
 features/*
 !features/.gitkeep
 .vercel
-.env*
+config.bat
+node_modules

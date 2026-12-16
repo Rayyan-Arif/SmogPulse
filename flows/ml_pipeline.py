@@ -11,6 +11,8 @@ from src.train import train_models
 from src.validate import validate_data
 
 
+import utils.transport
+import utils.session
 @task(name="clean_aqi_data", retries=2, retry_delay_seconds=5)
 def clean_aqi_data_task(raw_path: str = "data/raw/aqi_with_city.csv") -> str:
     if not Path(raw_path).exists():
